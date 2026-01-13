@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    environment:
+      - DATABASE_URL=sqlite:///./app.db
+      - CSV_PATH=/app/data/sample_data.csv
+      - JWT_SECRET_KEY=change-me
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+      - FIRST_ADMIN_EMAIL=admin@test.com
+      - FIRST_ADMIN_PASSWORD=superadmin123
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - ./data:/app/data
+      - ./app.db:/app/app.db
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  worker:
+    build: .
+    command: ["celery","-A","app.worker.celery_app","worker","-l","info"]
+    environment:
+      - DATABASE_URL=sqlite:///./app.db
+      - JWT_SECRET_KEY=change-me
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    volumes:
+      - ./app.db:/app/app.db
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
